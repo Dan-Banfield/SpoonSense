@@ -6,6 +6,7 @@ const icon = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'
 const escape = (value) =>
   String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const spinner = (text) => '<div class="loading" role="status"><i></i>' + text + '</div>'
+let sortOrder
 let pubs, pub, board, kind, category, updated, controller
 
 async function get(path, signal) {
@@ -131,6 +132,7 @@ function select(next) {
   failed = false
   controller?.abort()
   controller = null
+  sortOrder = 'value'
   pub = next
   try {
     localStorage.setItem('pub', pub.id)
@@ -236,18 +238,19 @@ function format(item) {
   }
 }
 
-function winner({ name, cost, summary, total, ratio, metric }) {
+function winner({ name, cost, summary, total, ratio, metric }, priceLabel) {
   return `<button class="winner" data-index="0">
-    <span class="best">${icon('crown')}BEST VALUE<strong>${cost}</strong></span>
+    <span class="best">${priceLabel ? priceLabel.toUpperCase() : icon('crown') + 'BEST VALUE'}<strong>${cost}</strong></span>
     <span class="title">${name}</span>
     <span class="summary">${summary} · ${total}</span>
     <span class="perforation"></span>
     <span class="score"><b>${ratio}</b>${metric}<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></span></span>
   </button>`
 }
-function runner(item, index) {
-  const { name, summary, cost, ratio } = format(item)
-  return `<button class="runner" data-index="${index + 1}"><span>${name}<small>${summary} · ${cost}</small></span><b>${ratio}</b></button>`
+function runner(item, index, byPrice) {
+  const { name, summary, cost, ratio, metric } = format(item)
+  const secondary = byPrice ? ratio + ' ' + metric : cost
+  return `<button class="runner" data-index="${index + 1}"><span>${name}<small>${summary} · ${secondary}</small></span><b>${byPrice ? cost : ratio}</b></button>`
 }
 
 function draw() {
@@ -281,8 +284,26 @@ function draw() {
     )
     bar.scrollLeft = left
   }
+  const value = $('#value')
+  const price = $('#price')
+  $('.sort').hidden = !items.length
+  value.onclick = () => {
+    sortOrder = 'value'
+    render()
+  }
+  price.onclick = () => {
+    sortOrder = sortOrder === 'lowest' ? 'highest' : 'lowest'
+    render()
+  }
   function render() {
-    const visible = category === 'All' ? items : items.filter((s) => s.categories.includes(category))
+    const byPrice = sortOrder !== 'value'
+    const descending = sortOrder === 'highest'
+    const priceLabel = byPrice ? sortOrder + ' price' : ''
+    value.setAttribute('aria-pressed', !byPrice)
+    price.setAttribute('aria-pressed', byPrice)
+    price.textContent = byPrice ? (descending ? 'Highest price' : 'Lowest price') : 'Price'
+    const visible = items.filter((s) => category === 'All' || s.categories.includes(category))
+    if (byPrice) visible.sort((a, b) => descending ? b.price - a.price : a.price - b.price)
     const list = $('#results')
     let html = ''
     if (failed || board?.incomplete) {
@@ -295,17 +316,16 @@ function draw() {
       html += '<p class="notice">Off hours means the menu is unavailable now. Prices may change.</p>'
     if (visible.length) {
       const top = format(visible[0])
-      html += winner(top)
+      html += winner(top, priceLabel)
       if (visible.length > 1) {
-        html +=
-          '<h2>The runners-up<small>' +
-          top.metric +
-          '</small></h2>' +
-          visible.slice(1).map(runner).join('')
+        html += byPrice
+          ? '<h2>Other servings<small>Price</small></h2>'
+          : '<h2>The runners-up<small>' + top.metric + '</small></h2>'
+        html += visible.slice(1).map((item, index) => runner(item, index, byPrice)).join('')
       }
       html +=
         '<footer>Ranked by ' +
-        top.metric +
+        (priceLabel || top.metric) +
         ' for individually priced servings. Items without enough information are skipped.</footer>'
     } else if (controller) html += spinner('Reading the menu…')
     else if (!failed)
