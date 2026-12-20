@@ -13,7 +13,7 @@
 
 ## Why I built SpoonSense
 
-I’m a broke student, and I wanted to get more for my money when I went to Wetherspoon. Comparing two portions from the menu takes a bit of maths, especially when they come in different sizes.
+I’m a broke student, and I wanted to get more for my money when I go to Spoons. Comparing two portions from the menu takes a bit of maths, especially when they come in different sizes.
 
 I built SpoonSense so I could pick a pub and compare food by calories per pound and drinks by UK alcohol units per pound. I can tap any result to see the portion, the price and how the app worked it out.
 
