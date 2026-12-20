@@ -1,4 +1,4 @@
-import { parse, rank } from './menu.js'
+import { drinkPicks, parse, rank } from './menu.js'
 
 const site = 'https://order.jdwetherspoon.com'
 const api = 'https://ca.jdw-apps.net/api/v0.1/'
@@ -114,5 +114,5 @@ export async function board(pub, load = data) {
     for (const items of await Promise.all(requests.map((p) => p.catch(failed)))) results.push(...items)
   }
   if (incomplete && !results.length) throw Error('Menu unavailable')
-  return { servings: rank(results), incomplete }
+  return { servings: rank(results), drinkPicks: drinkPicks(results), incomplete }
 }

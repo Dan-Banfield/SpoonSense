@@ -33,6 +33,14 @@
         <circle cx="22" cy="8" r="2" />
         <circle cx="12" cy="4" r="2" />
       </symbol>
+      <symbol id="dizzy-spoon" viewBox="0 0 24 24">
+        <g transform="rotate(31 11 12)">
+          <path d="M11 1.5c-3.8 0-6.7 3.1-6.7 7 0 3.3 1.9 6 4.7 6.9V21a2 2 0 0 0 4 0v-5.6c2.8-.9 4.7-3.6 4.7-6.9 0-3.9-2.9-7-6.7-7Z" />
+          <path fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"
+            d="M10 8.2c-.4 1.5-2.7 1.5-3.2 0-.5-1.4.8-2.7 2-2.2 1 .4.7 1.7-.2 1.6M12.6 8.9l1.8-1-1.6-1M8.7 11.3q1.6 2.8 4.2.8" />
+        </g>
+        <path d="M20.3 12.7l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9Z" />
+      </symbol>
     </svg>
     <header>
       <img src="spoon.png" alt="" width="48" height="48" />SpoonSense
@@ -72,8 +80,12 @@
         <button id="value"><svg aria-hidden="true"><use href="#crown" /></svg>Best value</button>
         <button id="price">Price</button>
       </div>
+      <button id="drink-picks" aria-haspopup="dialog" hidden disabled>
+        <svg aria-hidden="true"><use href="#dizzy-spoon" /></svg>
+        Best way to get pissed
+      </button>
       <section id="results" aria-live="polite"></section>
     </template>
-    <dialog aria-label="Pick your pub"></dialog>
+    <dialog aria-labelledby="sheet-title"></dialog>
   </body>
 </html>

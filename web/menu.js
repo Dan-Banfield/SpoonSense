@@ -212,6 +212,25 @@ export function parse(menu, area, orderable = true) {
   return items
 }
 
+export function drinkPicks(items) {
+  const byListing = (a, b) => a.id.localeCompare(b.id) || a.source.localeCompare(b.source)
+  const byUnits = (a, b) => b.amount - a.amount || a.price - b.price || byListing(a, b)
+  const byValue = (a, b) => b.score - a.score || byUnits(a, b)
+  let bestValue
+  let mostUnits
+  for (const item of items) {
+    if (item.kind !== 'Alcohol' || !item.orderable) continue
+    if (!bestValue || byValue(item, bestValue) < 0) bestValue = item
+    if (!mostUnits || byUnits(item, mostUnits) < 0) mostUnits = item
+  }
+  if (!bestValue) return []
+  if (bestValue === mostUnits) return [{ serving: bestValue, criteria: ['value', 'units'] }]
+  return [
+    { serving: bestValue, criteria: ['value'] },
+    { serving: mostUnits, criteria: ['units'] },
+  ]
+}
+
 export function rank(items) {
   const best = new Map()
   for (const item of items) {
