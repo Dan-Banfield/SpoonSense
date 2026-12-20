@@ -69,6 +69,7 @@ actor PubService {
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
         request.setValue("26.0.2", forHTTPHeaderField: "App-Version")
         request.setValue("en", forHTTPHeaderField: "Accept-Language")
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode
         if status == 401 && retry {

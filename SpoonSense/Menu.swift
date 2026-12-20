@@ -14,7 +14,7 @@ struct Serving: Identifiable, Sendable {
     let currency: String
     let amount: Double
     let kind: SectionKind
-    let categories: Set<String>
+    var categories: Set<String>
     let source: String
     let abv: Double?
 
@@ -23,8 +23,16 @@ struct Serving: Identifiable, Sendable {
     static func ranked(_ items: [Serving]) -> [Serving] {
         var best: [String: Serving] = [:]
         for item in items {
-            if let old = best[item.id], old.price <= item.price { continue }
-            best[item.id] = item
+            guard let old = best[item.id] else {
+                best[item.id] = item
+                continue
+            }
+            var winner = (old.price, old.source) <= (item.price, item.source) ? old : item
+            if old.price == item.price {
+                winner.categories.formUnion(old.categories)
+                winner.categories.formUnion(item.categories)
+            }
+            best[item.id] = winner
         }
         return best.values.sorted {
             if $0.score != $1.score { return $0.score > $1.score }
@@ -63,12 +71,12 @@ enum MenuParser {
               let choices = portions["options"] as? [Object] else { return [] }
         let description = (item["description"] as? String ?? "").lowercased()
         let abv = number(description, #"([0-9]+(?:\.[0-9]+)?)\s*%\s*abv"#)
-        let alcohol = item["ageRestriction"] as? Int == 18 || abv != nil
+        let alcohol = item["ageRestriction"] as? Int == 18 || abv != nil || description.contains(" units")
         let group = section.lowercased()
-        if group.contains("alcohol free") || group.contains("0% cocktail") { return [] }
+        if group.contains("includes a drink") || group.contains("alcohol free") || group.contains("0% cocktail") { return [] }
         if !alcohol {
             let snack = group.contains("snack") || group.contains("crisp")
-            let drinks = ["drink", "ale", "coffee", "cocktail", "disco"].contains { menu.lowercased().contains($0) }
+            let drinks = ["drink", "real ale", "coffee", "cocktail", "disco"].contains { menu.lowercased().contains($0) }
             if !snack && (drinks || ["soft drink", "hot drink", "juice", "coffee", "charity", "donation"].contains(where: group.contains)) { return [] }
         }
         let kind: SectionKind = alcohol ? .alcohol : .food
@@ -109,6 +117,7 @@ enum MenuParser {
             return size == "double" ? stated * 2 : stated
         }
         if let abv, abv > 0, abv <= 100 {
+            if size == "two thirds pint" { return abv * 568 * 2 / 3000 }
             if size == "third pint" { return abv * 568 / 3000 }
             if size == "half" || size == "half pint" { return abv * 284 / 1000 }
             if size == "pint" || size == "pint glass" { return abv * 568 / 1000 }
@@ -123,7 +132,7 @@ enum MenuParser {
     private static func categories(_ kind: SectionKind, section: String, name: String) -> Set<String> {
         let lower = section.lowercased()
         let groups: [(String, [String])] = kind == .food ? [
-            ("Light bites", ["small plate", "light bite", "small meal", "lighter", "snack", "side", "crisp"]),
+            ("Light bites", ["small plate", "light bite", "small meal", "lighter", "snack", "side", "crisp", "small bite"]),
             ("Desserts", ["dessert", "pudding", "sweet"]), ("Breakfast", ["breakfast"]),
             ("Burgers", ["burger"]), ("Pizza", ["pizza"]), ("Chicken", ["chicken"])
         ] : [
