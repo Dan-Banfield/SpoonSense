@@ -60,7 +60,10 @@ struct Rankings: View {
                     }
                     if visible.contains(where: { !$0.orderable }) {
                         Text("Off hours means the menu is unavailable now. Prices may change.")
-                            .font(.footnote).padding(.top)
+                            .font(.footnote)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
                     }
                     if let top = visible.first {
                         Button { detail = top } label: { Winner(item: top) }.buttonStyle(.plain)
@@ -115,8 +118,9 @@ struct Rankings: View {
                     Text("\(item.total) ÷ \(item.cost) = \(item.ratio) \(item.metric)")
                         .font(.title3.bold()).foregroundStyle(item.colour)
                     if let abv = item.abv { Text("\(abv.formatted())% ABV") }
-                    Text(item.kind == .food ? "Based on the menu’s calorie figure for this serving. Extras may change the total." : "UK units use the menu’s figures or ABV × millilitres ÷ 1,000. A double counts as two singles.")
-                        .font(.subheadline)
+                    if !item.menuDescription.isEmpty {
+                        Text(item.menuDescription).font(.subheadline)
+                    }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(28)
             }
             .presentationBackground(Color.ink).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)

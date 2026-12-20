@@ -7,7 +7,7 @@ func parse(_ path: String) throws -> [Serving] {
 
 let sample = """
 {"data":{"name":"Food","categories":[{"name":"Small plates","itemGroups":[{"items":[
-{"id":1,"name":"Chicken bites","itemType":"product","calories":450,"options":{"portion":{"options":[
+{"id":1,"name":"Chicken bites","description":"  Served with BBQ sauce.  ","itemType":"product","calories":450,"options":{"portion":{"options":[
 {"label":"Regular","isDefault":true,"value":{"price":{"value":3,"currency":"GBP"}}},
 {"label":"Large","value":{"calories":600,"price":{"value":5,"currency":"GBP"}}}]}}},
 {"id":2,"name":"Chips","itemType":"product","calories":550,"isOutOfStock":true,"options":{"portion":{"options":[
@@ -22,6 +22,11 @@ let sample = """
 let items = try MenuParser.parse(Data(sample.utf8), area: "Bar")
 let ranked = Serving.ranked(items + items)
 precondition(ranked.count == 3)
+precondition(ranked[0].menuDescription == "Served with BBQ sauce.")
+precondition(ranked[2].menuDescription == "5% ABV")
+let missing = sample.replacingOccurrences(of: "  Served with BBQ sauce.  ", with: " ")
+let blankItems = try MenuParser.parse(Data(missing.utf8), area: "Bar")
+precondition(blankItems[0].menuDescription.isEmpty)
 precondition(ranked[0].score == 150 && ranked[0].categories == ["Light bites", "Chicken", "Small plates"])
 precondition(ranked[1].score == 120)
 precondition(ranked[2].amount == 2.84 && items[3].amount == 1.42)
