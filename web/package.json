@@ -1,0 +1,11 @@
+{
+  "name": "spoonsense-web",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24.5"},
+  "scripts": {
+    "start": "node --use-env-proxy server.js",
+    "test": "node --test",
+    "live": "node --use-env-proxy live.js"
+  }
+}
