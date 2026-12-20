@@ -123,7 +123,7 @@ header {
   height: 6px;
   transform: translateY(-2px) rotate(45deg);
   border: solid currentColor;
-  border-width: 0 1.6px 1.6px;
+  border-width: 0 1.6px 1.6px 0;
 }
 nav {
   display: flex;
