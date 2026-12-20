@@ -1,0 +1,43 @@
+name: Build SpoonSense IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check menu rankings
+        run: |
+          xcrun swiftc -swift-version 6 SpoonSense/Menu.swift Tests/main.swift -o "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks"
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build iPhone release
+        run: |
+          xcodebuild -project SpoonSense.xcodeproj -scheme SpoonSense -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package and verify unsigned IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/SpoonSense.app Payload/
+          app=Payload/SpoonSense.app
+          test -x "$app/SpoonSense"
+          plutil -extract NSLocationWhenInUseUsageDescription raw "$app/Info.plist"
+          lipo -verify_arch arm64 "$app/SpoonSense"
+          ditto -c -k --keepParent --norsrc Payload SpoonSense.ipa
+          unzip -tq SpoonSense.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpoonSense-iOS27
+          path: SpoonSense.ipa
+          if-no-files-found: error
