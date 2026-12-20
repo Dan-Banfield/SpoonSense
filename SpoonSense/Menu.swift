@@ -18,21 +18,37 @@ struct Serving: Identifiable, Sendable {
     let source: String
     let abv: Double?
 
+    var orderable = true
+
+    var portionSummary: String {
+        if let abv { return "\(portion) · \(abv.formatted())% ABV" }
+        return orderable ? portion : "\(portion) · Off hours"
+    }
+
     var score: Double { amount / price }
 
     static func ranked(_ items: [Serving]) -> [Serving] {
         var best: [String: Serving] = [:]
         for item in items {
-            guard let old = best[item.id] else {
-                best[item.id] = item
+            // Units scale with volume for servings of the same drink.
+            let key = item.kind == .alcohol
+                ? "drink-" + item.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                : item.id
+            guard let old = best[key] else {
+                best[key] = item
                 continue
             }
             var winner = (old.price, old.source) <= (item.price, item.source) ? old : item
-            if old.price == item.price {
+            if old.orderable != item.orderable {
+                winner = old.orderable ? old : item
+            } else if item.kind == .alcohol && old.amount != item.amount {
+                winner = old.amount > item.amount ? old : item
+            }
+            if old.price == item.price || item.kind == .alcohol {
                 winner.categories.formUnion(old.categories)
                 winner.categories.formUnion(item.categories)
             }
-            best[item.id] = winner
+            best[key] = winner
         }
         return best.values.sorted {
             if $0.score != $1.score { return $0.score > $1.score }
@@ -45,11 +61,11 @@ struct Serving: Identifiable, Sendable {
 enum MenuParser {
     typealias Object = [String: Any]
 
-    static func parse(_ data: Data, area: String) throws -> [Serving] {
+    static func parse(_ data: Data, area: String, orderable: Bool = true) throws -> [Serving] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? Object,
               let menu = root["data"] as? Object,
               let categories = menu["categories"] as? [Object] else { throw URLError(.cannotParseResponse) }
-        if menu["canOrder"] as? Bool == false { return [] }
+        let active = orderable && menu["canOrder"] as? Bool != false
         let title = menu["name"] as? String ?? ""
         var results = [Serving]()
         for category in categories where category["hidden"] as? Bool != true {
@@ -59,6 +75,10 @@ enum MenuParser {
                     results += servings(item, section: section, menu: title, area: area)
                 }
             }
+        }
+        if !active {
+            results.removeAll { $0.kind != .food }
+            for index in results.indices { results[index].orderable = false }
         }
         return results
     }
@@ -146,7 +166,7 @@ enum MenuParser {
         }
         if kind == .food && name.lowercased().contains("chicken") { tags.insert("Chicken") }
         let original = section.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !original.isEmpty && (tags.isEmpty || (kind == .alcohol && tags.contains("Spirits"))) {
+        if !original.isEmpty && (kind == .food || tags.isEmpty || (kind == .alcohol && tags.contains("Spirits"))) {
             tags.insert(original)
         }
         return tags

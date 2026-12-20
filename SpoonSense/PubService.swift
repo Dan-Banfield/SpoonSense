@@ -35,6 +35,7 @@ actor PubService {
     private struct Detail: Decodable { let salesAreas: [Area] }
     private struct Menu: Decodable {
         let id: String
+        let name: String
         let isSpecials: Bool?
         let isHidden: Bool?
         let canOrder: Bool?
@@ -99,7 +100,17 @@ actor PubService {
             let path = "\(pub.id)/sales-areas/\(area.id)/menus"
             do {
                 let menus: [Menu] = try await decoded(path + "?type=available")
-                let available = menus.filter { $0.isHidden != true && $0.canOrder != false }
+                var available = menus.filter { $0.isHidden != true && $0.canOrder != false }
+                // The ordering API moves core menus here when the kitchen closes.
+                do {
+                    let closed: [Menu] = try await decoded(path + "?type=unavailable")
+                    let activeNames = Set(available.map { $0.name.lowercased() })
+                    available += closed.filter {
+                        let name = $0.name.lowercased()
+                        return $0.isHidden != true && !activeNames.contains(name)
+                            && ["food", "breakfast", "children’s menu", "children’s breakfast", "small plates"].contains(name)
+                    }
+                } catch { incomplete = true }
                 await withTaskGroup(of: [Serving]?.self) { group in
                     for menu in available {
                         let id = menu.isSpecials == true ? "specials" : menu.id
@@ -107,7 +118,7 @@ actor PubService {
                             do {
                                 let data = try await self.fetch(path + "/" + id)
                                 try Task.checkCancellation()
-                                return try MenuParser.parse(data, area: area.name)
+                                return try MenuParser.parse(data, area: area.name, orderable: menu.canOrder != false)
                             } catch { return nil }
                         }
                     }
