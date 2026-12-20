@@ -3,6 +3,7 @@
   <h1>SpoonSense</h1>
   <p><strong>Compare Wetherspoon portions by price.</strong></p>
   <p>Pick a pub to see which dishes offer the most calories for your money and how drinks compare by UK alcohol units per pound or euro.</p>
+  <p><strong><a href="https://spoons.danbanfield.co.uk/">Try SpoonSense in your browser</a></strong> · No download needed.</p>
   <p>
     <a href="https://github.com/Dan-Banfield/SpoonSense/releases/latest"><img src="https://img.shields.io/badge/Download-iPhone_IPA-FFCB4A?labelColor=241832" alt="Download the iPhone IPA"></a>
     <a href="https://www.swift.org/"><img src="https://img.shields.io/badge/Swift-6-FFCB4A?labelColor=241832" alt="Swift 6"></a>
