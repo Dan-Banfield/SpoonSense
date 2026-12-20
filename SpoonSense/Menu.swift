@@ -21,9 +21,11 @@ struct Serving: Identifiable, Sendable {
 
     var orderable = true
 
+    var portionLabel: String { orderable ? portion : "\(portion) · Off hours" }
+
     var portionSummary: String {
-        if let abv { return "\(portion) · \(abv.formatted())% ABV" }
-        return orderable ? portion : "\(portion) · Off hours"
+        if let abv { return "\(portionLabel) · \(abv.formatted())% ABV" }
+        return portionLabel
     }
 
     var score: Double { amount / price }
@@ -78,7 +80,6 @@ enum MenuParser {
             }
         }
         if !active {
-            results.removeAll { $0.kind != .food }
             for index in results.indices { results[index].orderable = false }
         }
         return results

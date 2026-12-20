@@ -35,7 +35,12 @@ precondition(ranked[2].categories == ["Ciders"])
 precondition(ranked[2].portionSummary == "Pint · 5% ABV")
 precondition(Serving.ranked(Array(items.dropLast())).last?.portion == "Half pint")
 let closed = try MenuParser.parse(Data(sample.utf8), area: "Bar", orderable: false)
-precondition(closed.count == 2 && closed.allSatisfy { !$0.orderable && $0.kind == .food })
+precondition(closed.count == items.count && closed.allSatisfy { !$0.orderable })
+let closedDrinks = Serving.ranked(closed).filter { $0.kind == .alcohol }
+precondition(closedDrinks.count == 1 && closedDrinks[0].portionSummary == "Pint · Off hours · 5% ABV")
+let inactive = sample.replacingOccurrences(of: #""name":"Food""#, with: #""name":"Drinks","canOrder":false"#)
+let inactiveItems = try MenuParser.parse(Data(inactive.utf8), area: "Bar")
+precondition(inactiveItems.contains { $0.kind == .alcohol && !$0.orderable })
 precondition(Serving.ranked(closed + items).allSatisfy { $0.orderable })
 for path in CommandLine.arguments.dropFirst() {
     let menu = Serving.ranked(try parse(path))

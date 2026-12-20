@@ -112,7 +112,7 @@ struct Rankings: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(item.name).font(.title.bold())
-                    Text(item.orderable ? item.portion : item.portionSummary).font(.headline)
+                    Text(item.portionLabel).font(.headline)
                     Text(item.source).foregroundStyle(.secondary)
                     Divider()
                     Text("\(item.total) ÷ \(item.cost) = \(item.ratio) \(item.metric)")
