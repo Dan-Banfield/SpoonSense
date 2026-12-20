@@ -58,6 +58,10 @@ struct Rankings: View {
                             .font(.subheadline).padding(.top)
                         Button("Retry") { Task { await reload() } }.disabled(loading).padding()
                     }
+                    if visible.contains(where: { !$0.orderable }) {
+                        Text("Off hours means the menu is unavailable now. Prices may change.")
+                            .font(.footnote).padding(.top)
+                    }
                     if let top = visible.first {
                         Button { detail = top } label: { Winner(item: top) }.buttonStyle(.plain)
                         if visible.count > 1 {
@@ -71,7 +75,7 @@ struct Rankings: View {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(item.name).font(.headline)
-                                            Text(item.portion + " · " + item.cost)
+                                            Text(item.portionSummary + " · " + item.cost)
                                                 .font(.subheadline).opacity(0.75)
                                         }.multilineTextAlignment(.leading)
                                         Spacer()
@@ -105,7 +109,7 @@ struct Rankings: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(item.name).font(.title.bold())
-                    Text(item.portion).font(.headline)
+                    Text(item.orderable ? item.portion : item.portionSummary).font(.headline)
                     Text(item.source).foregroundStyle(.secondary)
                     Divider()
                     Text("\(item.total) ÷ \(item.cost) = \(item.ratio) \(item.metric)")
@@ -149,7 +153,7 @@ private struct Winner: View {
             }
             Text(item.name).font(.system(.largeTitle, design: .rounded, weight: .black))
                 .tracking(-0.8).multilineTextAlignment(.leading)
-            Text(item.portion + " · " + item.total).font(.subheadline.weight(.medium))
+            Text(item.portionSummary + " · " + item.total).font(.subheadline.weight(.medium))
             HStack(spacing: 0) {
                 Circle().frame(width: 20, height: 20)
                 Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [5, 5])).frame(height: 1).opacity(0.45)
