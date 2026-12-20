@@ -98,45 +98,48 @@ actor PubService {
         for area in venue.salesAreas {
             try Task.checkCancellation()
             let path = "\(pub.id)/sales-areas/\(area.id)/menus"
+            // Refresh both lists together so a menu cannot disappear between cached schedules.
+            let refresh = "&ts=\(Int(Date().timeIntervalSince1970))"
+            var menus = [Menu]()
             do {
-                let menus: [Menu] = try await decoded(path + "?type=available")
-                let active = menus.filter { $0.isHidden != true && $0.canOrder != false }
-                let activeNames = Set(active.map { $0.name.lowercased() })
-                var requests = active.map { ($0, true) }
-                var seen = Set(active.map(\.id))
-
-                // Some venues flag closed menus in place, others move them to unavailable.
-                var closed = menus.filter { $0.canOrder == false }
-                do {
-                    let unavailable: [Menu] = try await decoded(path + "?type=unavailable")
-                    closed += unavailable
-                } catch { incomplete = true }
-                let coreMenus: Set<String> = [
-                    "food", "breakfast", "children’s menu", "children’s breakfast", "small plates",
-                    "drinks", "real ales", "disco spoons", "cocktails", "wine", "spirits", "beer", "cider"
-                ]
-                for menu in closed where menu.isHidden != true {
-                    let name = menu.name.lowercased()
-                    guard coreMenus.contains(name), !activeNames.contains(name),
-                          seen.insert(menu.id).inserted else { continue }
-                    requests.append((menu, false))
-                }
-                await withTaskGroup(of: [Serving]?.self) { group in
-                    for (menu, orderable) in requests {
-                        let id = menu.isSpecials == true ? "specials" : menu.id
-                        group.addTask {
-                            do {
-                                let data = try await self.fetch(path + "/" + id)
-                                try Task.checkCancellation()
-                                return try MenuParser.parse(data, area: area.name, orderable: orderable)
-                            } catch { return nil }
-                        }
-                    }
-                    for await items in group {
-                        if let items { results += items } else { incomplete = true }
-                    }
-                }
+                menus = try await decoded(path + "?type=available" + refresh)
             } catch { incomplete = true }
+            let active = menus.filter { $0.isHidden != true && $0.canOrder != false }
+            let activeNames = Set(active.map { $0.name.lowercased() })
+            var requests = active.map { ($0, true) }
+            var seen = Set(active.map(\.id))
+
+            // Some venues flag closed menus in place, others move them to unavailable.
+            var closed = menus.filter { $0.canOrder == false }
+            do {
+                let unavailable: [Menu] = try await decoded(path + "?type=unavailable" + refresh)
+                closed += unavailable
+            } catch { incomplete = true }
+            let coreMenus: Set<String> = [
+                "food", "breakfast", "children’s menu", "children’s breakfast", "small plates",
+                "drinks", "real ales", "disco spoons", "cocktails", "wine", "spirits", "beer", "cider"
+            ]
+            for menu in closed where menu.isHidden != true {
+                let name = menu.name.lowercased()
+                guard coreMenus.contains(name), !activeNames.contains(name),
+                      seen.insert(menu.id).inserted else { continue }
+                requests.append((menu, false))
+            }
+            await withTaskGroup(of: [Serving]?.self) { group in
+                for (menu, orderable) in requests {
+                    let id = menu.isSpecials == true ? "specials" : menu.id
+                    group.addTask {
+                        do {
+                            let data = try await self.fetch(path + "/" + id)
+                            try Task.checkCancellation()
+                            return try MenuParser.parse(data, area: area.name, orderable: orderable)
+                        } catch { return nil }
+                    }
+                }
+                for await items in group {
+                    if let items { results += items } else { incomplete = true }
+                }
+            }
         }
         try Task.checkCancellation()
         if incomplete && results.isEmpty { throw URLError(.badServerResponse) }
