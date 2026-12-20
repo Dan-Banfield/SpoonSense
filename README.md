@@ -27,6 +27,11 @@ Search by pub name, town or postcode. Use **Find pubs near me** to sort by dista
 
 Switch between **Food** and **Alcohol** and narrow the list by category. The top card shows the best score for that selection, followed by the runners-up. Some closed menus are still available to browse. Their items are marked **Off hours**, and prices may change.
 
+<p align="center">
+  <img src="docs/media/food-rankings.png" width="290" alt="Food rankings at Beckett’s Bank, with the Burgers filter selected and an off-hours notice">
+  <img src="docs/media/alcohol-rankings.png" width="290" alt="Alcohol rankings at Beckett’s Bank, with Stowford Press Apple cider at the top">
+</p>
+
 ### 3. Check the calculation
 
 Tap a result to see the serving size, menu section and the calculation using the listed price. The detail sheet also shows the original menu description and, for drinks, the ABV when the menu provides it.
