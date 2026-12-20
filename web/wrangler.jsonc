@@ -1,0 +1,9 @@
+{
+  "name": "spoonsense",
+  "compatibility_date": "2025-09-01",
+  "main": "worker.js",
+  "assets": {
+    "directory": "./public",
+    "run_worker_first": ["/api/*"]
+  }
+}

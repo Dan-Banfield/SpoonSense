@@ -31,3 +31,7 @@ Connect the GitHub repository to Pages. Set the root directory to `web`, framewo
 After the first deployment, check pub search and both rankings on the pages.dev address. In the Pages project's Custom domains tab, add `spoons.danbanfield.co.uk` and confirm the proposed DNS record. Leave the apex domain unchanged.
 
 Only /api/* invokes Functions. Monitor CPU time and errors in Cloudflare, especially on cold starts and large menus. The [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) apply. Live results depend on Wetherspoon's ordering service and its public client configuration.
+
+## Cloudflare Workers
+
+For Workers Builds, use the production branch `main`, root directory `web`, no build command and deploy command `npx wrangler deploy`. The configuration in this directory bundles the API handler with the static files. Uploading only `public` leaves /api/pubs unavailable. Check that /api/pubs returns JSON after deploying.
