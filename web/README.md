@@ -28,7 +28,7 @@ The browser uses the original mascot and app icon. On devices without a rounded 
 
 Connect the GitHub repository to Pages. Set the root directory to `web`, framework to None, build command to `exit 0` and output directory to `public`. Pages bundles the sibling `functions` directory automatically. Use Git integration or Wrangler because dashboard drag-and-drop skips Functions.
 
-After the first deployment, check pub search and both rankings on the pages.dev address. In the Pages project's Custom domains tab, add `spoons.danbanfield.co.uk` and confirm the proposed DNS record. Leave the apex domain unchanged.
+After deployment, test pub search and both rankings at your project’s `pages.dev` address. If you want a custom address, open **Custom domains**, add a subdomain you control (for example, `spoons.example.com`), and follow Cloudflare’s DNS instructions.
 
 Only /api/* invokes Functions. Monitor CPU time and errors in Cloudflare, especially on cold starts and large menus. The [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) apply. Live results depend on Wetherspoon's ordering service and its public client configuration.
 
