@@ -10,7 +10,6 @@
     <a href="https://developer.apple.com/xcode/swiftui/"><img src="https://img.shields.io/badge/UI-SwiftUI-91E6C2?labelColor=241832" alt="SwiftUI"></a>
     <a href="project.yml"><img src="https://img.shields.io/badge/iOS-27%2B-91E6C2?labelColor=241832" alt="iOS 27 or newer"></a>
   </p>
-  <a href="https://spoons.danbanfield.co.uk/"><img src="docs/media/spoonsense-story.png" width="320" alt="Try SpoonSense to find the best value food and pints at your local"></a>
 </div>
 
 ## Why I built SpoonSense
