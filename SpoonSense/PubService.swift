@@ -100,25 +100,35 @@ actor PubService {
             let path = "\(pub.id)/sales-areas/\(area.id)/menus"
             do {
                 let menus: [Menu] = try await decoded(path + "?type=available")
-                var available = menus.filter { $0.isHidden != true && $0.canOrder != false }
-                // The ordering API moves core menus here when the kitchen closes.
+                let active = menus.filter { $0.isHidden != true && $0.canOrder != false }
+                let activeNames = Set(active.map { $0.name.lowercased() })
+                var requests = active.map { ($0, true) }
+                var seen = Set(active.map(\.id))
+
+                // Some venues flag closed menus in place, others move them to unavailable.
+                var closed = menus.filter { $0.canOrder == false }
                 do {
-                    let closed: [Menu] = try await decoded(path + "?type=unavailable")
-                    let activeNames = Set(available.map { $0.name.lowercased() })
-                    available += closed.filter {
-                        let name = $0.name.lowercased()
-                        return $0.isHidden != true && !activeNames.contains(name)
-                            && ["food", "breakfast", "children’s menu", "children’s breakfast", "small plates"].contains(name)
-                    }
+                    let unavailable: [Menu] = try await decoded(path + "?type=unavailable")
+                    closed += unavailable
                 } catch { incomplete = true }
+                let coreMenus: Set<String> = [
+                    "food", "breakfast", "children’s menu", "children’s breakfast", "small plates",
+                    "drinks", "real ales", "disco spoons", "cocktails", "wine", "spirits", "beer", "cider"
+                ]
+                for menu in closed where menu.isHidden != true {
+                    let name = menu.name.lowercased()
+                    guard coreMenus.contains(name), !activeNames.contains(name),
+                          seen.insert(menu.id).inserted else { continue }
+                    requests.append((menu, false))
+                }
                 await withTaskGroup(of: [Serving]?.self) { group in
-                    for menu in available {
+                    for (menu, orderable) in requests {
                         let id = menu.isSpecials == true ? "specials" : menu.id
                         group.addTask {
                             do {
                                 let data = try await self.fetch(path + "/" + id)
                                 try Task.checkCancellation()
-                                return try MenuParser.parse(data, area: area.name, orderable: menu.canOrder != false)
+                                return try MenuParser.parse(data, area: area.name, orderable: orderable)
                             } catch { return nil }
                         }
                     }
