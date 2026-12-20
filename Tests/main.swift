@@ -7,7 +7,7 @@ func parse(_ path: String) throws -> [Serving] {
 
 let sample = """
 {"data":{"name":"Food","categories":[{"name":"Small plates","itemGroups":[{"items":[
-{"id":1,"name":"Chicken bites","description":"  Served with BBQ sauce.  ","itemType":"product","calories":450,"options":{"portion":{"options":[
+{"id":1,"name":"Chicken wrap","description":"  Served with BBQ sauce.  ","itemType":"product","calories":450,"options":{"portion":{"options":[
 {"label":"Regular","isDefault":true,"value":{"price":{"value":3,"currency":"GBP"}}},
 {"label":"Large","value":{"calories":600,"price":{"value":5,"currency":"GBP"}}}]}}},
 {"id":2,"name":"Chips","itemType":"product","calories":550,"isOutOfStock":true,"options":{"portion":{"options":[
@@ -49,5 +49,32 @@ for path in CommandLine.arguments.dropFirst() {
         let results = menu.filter { $0.kind == kind }
         print(path, kind, results.count, results.prefix(3).map { "\($0.name) \($0.portion) \($0.amount) / \($0.price)" })
     }
+}
+
+func breakfast(_ names: [String], group: String = "") throws -> [Serving] {
+    let products: [[String: Any]] = names.enumerated().map { index, name in
+        ["id": 100 + index, "name": name, "itemType": "product", "calories": 195,
+         "options": ["portion": ["options": [
+            ["label": "Standard", "value": ["price": ["value": 0.4 + Double(index), "currency": "GBP"]]]
+         ]]]]
+    }
+    let category: [String: Any] = ["name": "Breakfast", "itemGroups": [["name": group, "items": products]]]
+    let data = try JSONSerialization.data(withJSONObject: ["data": ["categories": [category]]])
+    return try MenuParser.parse(data, area: "Bar")
+}
+
+let extras = ["Maple-flavour syrup", "Hollandaise sauce", "Grated cheese", "1 fried egg",
+              "Single egg", "Hash brown", "Chips", "Onion rings", "Burger sauce", "Breakfast extras"]
+let meals = ["Sausage butty", "Bacon butty", "Eggs Benedict", "Traditional breakfast",
+             "Jacket potato with cheese", "Fish & chips", "Chicken burger with chips"]
+let mixed = try breakfast(extras + meals)
+precondition(Serving.ranked(mixed).map(\.name) == meals)
+precondition(Serving.ranked(Array(mixed.prefix(extras.count))).isEmpty)
+let cheap = try breakfast(["Egg butty"])
+precondition(Serving.ranked(cheap).first?.price == 0.4)
+let excluded = try breakfast(["Breakfast burger"], group: "Add-ons")
+precondition(!Serving.ranked(excluded + items).contains { $0.categories.contains("Breakfast") })
+for section in ["Sides", "Desserts", "Snacks", "Sauces", "Breakfast extras"] {
+    precondition(!MealEligibility.includes("Chocolate pancakes", section: section, group: ""))
 }
 print("Ranking checks passed")

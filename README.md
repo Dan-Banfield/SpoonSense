@@ -25,6 +25,8 @@ Search by pub name, town or postcode. Use **Find pubs near me** to sort by dista
 
 ### 2. Browse the rankings
 
+Food rankings use menu headings and dish names to identify standalone meals, including butties and wraps. Sides, extras, snacks, desserts and unrecognised dishes are skipped. There is no minimum price or calorie threshold.
+
 Switch between **Food** and **Alcohol** and narrow the list by category. The top card shows the best score for that selection, followed by the runners-up. Some closed menus are still available to browse. Their items are marked **Off hours**, and prices may change.
 
 <p align="center">

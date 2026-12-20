@@ -19,6 +19,7 @@ struct Serving: Identifiable, Sendable {
     let abv: Double?
     let menuDescription: String
 
+    let eligibleForRanking: Bool
     var orderable = true
 
     var portionLabel: String { orderable ? portion : "\(portion) · Off hours" }
@@ -32,7 +33,7 @@ struct Serving: Identifiable, Sendable {
 
     static func ranked(_ items: [Serving]) -> [Serving] {
         var best: [String: Serving] = [:]
-        for item in items {
+        for item in items where item.eligibleForRanking {
             // Units scale with volume for servings of the same drink.
             let key = item.kind == .alcohol
                 ? "drink-" + item.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -61,6 +62,44 @@ struct Serving: Identifiable, Sendable {
     }
 }
 
+enum MealEligibility {
+    private static let mealWords: Set<Substring> = [
+        "breakfast", "brunch", "butty", "butties", "benedict", "benedicts", "florentine", "royale",
+        "pancakes", "porridge", "omelette", "sandwich", "wrap", "panini", "bagel", "toastie", "bap",
+        "burrito", "quesadilla", "burger", "cheeseburger", "beefburger", "chickenburger", "pizza",
+        "calzone", "curry", "korma", "jalfrezi", "madras", "vindaloo", "biryani", "lasagne", "lasagna",
+        "pasta", "alfredo", "carbonara", "bolognese", "ramen", "noodles", "risotto", "steak", "gammon",
+        "pie", "scampi"
+    ]
+
+    private static func normalized(_ text: String) -> String {
+        text.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+    }
+
+    static func includes(_ name: String, section: String, group: String) -> Bool {
+        // Use original headings. The display tag "Light bites" also covers small meals.
+        for heading in [section, group].map(normalized) {
+            if heading.contains(/\b(extras?|add ons?|addons?|toppings?|condiments?|sauces?|dips?|snacks?|crisps?|desserts?|puddings?|sweets?)\b/) ||
+                heading.contains(/^(side|sides|side orders|side dishes|on the side)$/) {
+                return false
+            }
+        }
+
+        // Match the dish title only. A description can list sides or sauces.
+        let dish = normalized(name.replacingOccurrences(of: "&", with: " and "))
+        if dish.contains(/^(add|extra|additional|portion of|side of)\s/) ||
+            dish.contains(/\b(syrup|sauce|dip|dressing|topping|mayo|mayonnaise|ice cream|cake)$/) ||
+            dish.contains(/^(breakfast |burger |pizza |steak )?(chips|fries|onion rings|hash browns?|beans|toast|mushrooms?|cheese|patty|egg|fried egg|sausage|bacon|toppings?|extras?)$/) {
+            return false
+        }
+
+        // Mixed sections such as Breakfast also contain individually priced ingredients.
+        return !mealWords.isDisjoint(with: dish.split(separator: " ")) ||
+            dish.contains(/\b(jacket potato|baked potato|eggs? on toast|beans on toast|mac and cheese|tikka masala|chilli con carne)\b/) ||
+            dish.contains(/\b(mixed grill|roast dinner|fish and chips|chicken strips and chips|chicken and chips|chicken melt|chicken salad|caesar salad)\b/)
+    }
+}
+
 enum MenuParser {
     typealias Object = [String: Any]
 
@@ -75,7 +114,7 @@ enum MenuParser {
             guard let section = category["name"] as? String else { continue }
             for group in category["itemGroups"] as? [Object] ?? [] {
                 for item in group["items"] as? [Object] ?? [] {
-                    results += servings(item, section: section, menu: title, area: area)
+                    results += servings(item, groupName: group["name"] as? String ?? "", section: section, menu: title, area: area)
                 }
             }
         }
@@ -85,7 +124,7 @@ enum MenuParser {
         return results
     }
 
-    private static func servings(_ item: Object, section: String, menu: String, area: String) -> [Serving] {
+    private static func servings(_ item: Object, groupName: String, section: String, menu: String, area: String) -> [Serving] {
         guard item["itemType"] as? String == "product",
               item["isOutOfStock"] as? Bool != true, item["showPrice"] as? Bool != false,
               let product = item["id"] as? NSNumber, let name = item["name"] as? String,
@@ -104,6 +143,7 @@ enum MenuParser {
             if !snack && (drinks || ["soft drink", "hot drink", "juice", "coffee", "charity", "donation"].contains(where: group.contains)) { return [] }
         }
         let kind: SectionKind = alcohol ? .alcohol : .food
+        let eligible = alcohol || MealEligibility.includes(name, section: section, group: groupName)
         let tags = categories(kind, section: section, name: name)
         return choices.compactMap { choice -> Serving? in
             guard let value = choice["value"] as? Object, value["hidden"] as? Bool != true,
@@ -123,7 +163,8 @@ enum MenuParser {
             guard let amount, amount > 0, amount.isFinite else { return nil }
             return Serving(id: "\(product)-\(size)", name: name, portion: label, price: cost,
                            currency: currency, amount: amount, kind: kind, categories: tags,
-                           source: "\(area) · \(menu) · \(section)", abv: abv, menuDescription: menuDescription)
+                           source: "\(area) · \(menu) · \(section)", abv: abv, menuDescription: menuDescription,
+                           eligibleForRanking: eligible)
         }
     }
 
