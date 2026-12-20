@@ -17,6 +17,7 @@ struct Serving: Identifiable, Sendable {
     var categories: Set<String>
     let source: String
     let abv: Double?
+    let menuDescription: String
 
     var orderable = true
 
@@ -89,7 +90,9 @@ enum MenuParser {
               let product = item["id"] as? NSNumber, let name = item["name"] as? String,
               let options = item["options"] as? Object, let portions = options["portion"] as? Object,
               let choices = portions["options"] as? [Object] else { return [] }
-        let description = (item["description"] as? String ?? "").lowercased()
+        let menuDescription = (item["description"] as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let description = menuDescription.lowercased()
         let abv = number(description, #"([0-9]+(?:\.[0-9]+)?)\s*%\s*abv"#)
         let alcohol = item["ageRestriction"] as? Int == 18 || abv != nil || description.contains(" units")
         let group = section.lowercased()
@@ -119,7 +122,7 @@ enum MenuParser {
             guard let amount, amount > 0, amount.isFinite else { return nil }
             return Serving(id: "\(product)-\(size)", name: name, portion: label, price: cost,
                            currency: currency, amount: amount, kind: kind, categories: tags,
-                           source: "\(area) · \(menu) · \(section)", abv: abv)
+                           source: "\(area) · \(menu) · \(section)", abv: abv, menuDescription: menuDescription)
         }
     }
 
