@@ -123,6 +123,7 @@ function picker(root) {
 change.onclick = () => {
   sheet.className = 'switch'
   picker(sheet)
+  $('h1', sheet).id = 'sheet-title'
   sheet.showModal()
 }
 
@@ -143,6 +144,7 @@ function select(next) {
   main.replaceChildren($('#rankings').content.cloneNode(true))
   $('#pub').textContent = pub.name
   $('#pub').onclick = change.onclick
+  $('#drink-picks').onclick = showDrinkPicks
   for (const name of ['Food', 'Alcohol']) {
     const button = document.createElement('button')
     button.innerHTML = icon(name) + name
@@ -160,6 +162,7 @@ function tab(name) {
   document.body.classList.toggle('alcohol', kind === 'Alcohol')
   for (const button of $('nav').children)
     button.setAttribute('aria-pressed', button.textContent === kind)
+  $('#drink-picks').hidden = kind !== 'Alcohol'
   $('#categories').scrollLeft = 0
   if (board || controller || failed) draw()
 }
@@ -184,6 +187,7 @@ async function reload() {
   controller = null
   results.removeAttribute('aria-busy')
   draw()
+  if (sheet.open && sheet.classList.contains('drink-picks')) drawDrinkPicks()
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -255,6 +259,7 @@ function runner(item, index, byPrice) {
 
 function draw() {
   const items = board?.servings.filter((s) => s.kind === kind) ?? []
+  $('#drink-picks').disabled = !board && !failed
   const categories = [
     'All',
     ...[...new Set(items.flatMap((s) => s.categories))].filter((c) => c !== 'All').sort(),
@@ -344,16 +349,50 @@ function draw() {
   render()
 }
 
-function detail(item) {
-  const { name, label, total, cost, ratio, metric, abv } = format(item)
-  sheet.className = 'detail'
-  sheet.innerHTML = `<button class="handle" aria-label="Close"></button>
-    <h1>${name}</h1><strong>${label}</strong><div class="source">${escape(item.source)}</div>
-    <hr><h2>${total} ÷ ${cost} = ${ratio} ${metric}</h2>
-    ${abv ? '<div>' + abv + '</div>' : ''}<p>${escape(item.description)}</p>`
+function openDetail(title, content, className = 'detail') {
+  sheet.className = className
+  sheet.innerHTML = `<button class="handle" aria-label="Close" autofocus></button>
+    <h1 id="sheet-title">${title}</h1>${content}`
   $('.handle').onclick = () => sheet.close()
   sheet.showModal()
   sheet.scrollTop = 0
+}
+
+function detail(item) {
+  const { name, label, total, cost, ratio, metric, abv } = format(item)
+  openDetail(name, `<strong>${label}</strong><div class="source">${escape(item.source)}</div>
+    <hr><h2>${total} ÷ ${cost} = ${ratio} ${metric}</h2>
+    ${abv ? '<div>' + abv + '</div>' : ''}<p>${escape(item.description)}</p>`)
+}
+
+function showDrinkPicks() {
+  openDetail('Best way to get pissed', '<div class="pick-list" aria-live="polite"></div>', 'detail drink-picks')
+  drawDrinkPicks()
+}
+
+const pickLabels = { value: 'Best value', units: 'Most units in one serving' }
+function drawDrinkPicks() {
+  const list = $('.pick-list', sheet)
+  if (!board) {
+    list.innerHTML = '<p>Couldn’t load this pub’s menu. Close this and try again.</p>'
+    return
+  }
+  const warning = failed
+    ? '<p>Couldn’t refresh the menu. These results use the last loaded menu.</p>'
+    : board.incomplete
+      ? '<p>Some menus didn’t load. These results may be incomplete.</p>'
+      : ''
+  const picks = (board.drinkPicks ?? []).map(({ serving, criteria }) => {
+    const { name, cost, summary, total, ratio, metric } = format(serving)
+    const labels = criteria.map((key) => pickLabels[key]).join(' · ')
+    return `<article>
+      <div class="pick-criteria">${labels}</div>
+      <h2>${name}</h2>
+      <p>${summary} · ${cost}</p>
+      <p><strong>${total}</strong> · ${ratio} ${metric}</p>
+    </article>`
+  })
+  list.innerHTML = warning + (picks.join('') || '<p>No orderable drinks with a price and alcohol units found at this pub.</p>')
 }
 
 sheet.onclick = (e) => {

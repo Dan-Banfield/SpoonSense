@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parse, rank, meal, units } from './menu.js'
+import { drinkPicks, parse, rank, meal, units } from './menu.js'
 import { board } from './service.js'
 
 // Run against the same input as the native suite, so fixture changes reach both.
@@ -39,6 +39,52 @@ test('availability overrides price and volume', () => {
   assert.equal(rank([...closed, ...open.slice(0, -1)]).at(-1).portion, 'Half pint')
   const inactive = parse({ ...sample, name: 'Drinks', canOrder: false }, 'Bar')
   assert.ok(inactive.some((i) => i.kind === 'Alcohol' && !i.orderable))
+})
+
+test('pub drink picks compare sizes before the rankings collapse them', async () => {
+  const menu = structuredClone(sample)
+  const [cider] = menu.categories[1].itemGroups[0].items
+  cider.options.portion.options[1].value.price.value = 1
+  const bottle = structuredClone(cider)
+  bottle.id = 4
+  bottle.name = 'Pear cider'
+  bottle.options.portion.options = [
+    { label: '750ml', value: { price: { value: 5, currency: 'GBP' } } },
+    { label: '1000ml', value: { price: { value: 1, currency: 'GBP' }, isOutOfStock: true } },
+  ]
+  menu.categories[1].itemGroups[0].items.push(bottle)
+  const closedMenu = structuredClone(menu)
+  closedMenu.categories[1].itemGroups[0].items[1].description = '15% ABV'
+
+  const result = await board('pub', async (path) => {
+    if (path === 'pub') return { salesAreas: [{ name: 'Bar', id: 1 }] }
+    if (path.includes('type=available')) return [{ name: 'Drinks', id: 'open' }]
+    if (path.includes('type=unavailable')) return [{ name: 'Cocktails', id: 'closed' }]
+    return path.endsWith('/open') ? menu : closedMenu
+  })
+
+  assert.ok(!result.servings.some((serving) => serving.portion === 'Half pint'))
+  assert.ok(result.drinkPicks.every(({ serving }) => serving.orderable))
+  assert.deepEqual(
+    result.drinkPicks.map(({ serving, criteria }) => [serving.name, serving.portion, criteria]),
+    [
+      ['Apple', 'Half pint', ['value']],
+      ['Pear cider', '750ml', ['units']],
+    ],
+  )
+})
+
+test('drink picks merge the same winner and use deterministic tiebreaks', () => {
+  const pint = parse(sample, 'Bar').at(-1)
+  assert.deepEqual(drinkPicks(parse(sample, 'Bar')), [{ serving: pint, criteria: ['value', 'units'] }])
+  const first = { ...pint, id: 'a', source: 'A', amount: 4, price: 2, score: 2 }
+  const rivals = [
+    { ...first, id: 'b' },
+    { ...first, source: 'B' },
+    { ...first, price: 3, score: 4 / 3 },
+    { ...first, amount: 2, price: 1 },
+  ]
+  assert.deepEqual(drinkPicks([...rivals, first]), [{ serving: first, criteria: ['value', 'units'] }])
 })
 
 test('mixed breakfast sections and cheap meals', () => {
@@ -103,4 +149,5 @@ test('menu schedule, duplicates, specials, partial failures and closed listings'
   assert.ok(result.incomplete)
   assert.equal(result.servings.length, 3)
   assert.ok(result.servings.every((i) => !i.orderable))
+  assert.deepEqual(result.drinkPicks, [])
 })
