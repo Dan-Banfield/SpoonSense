@@ -85,6 +85,7 @@ test('drink picks merge the same winner and use deterministic tiebreaks', () => 
     { ...first, amount: 2, price: 1 },
   ]
   assert.deepEqual(drinkPicks([...rivals, first]), [{ serving: first, criteria: ['value', 'units'] }])
+  assert.deepEqual(drinkPicks(parse(sample, 'Bar').filter((item) => item.kind === 'Food')), [])
 })
 
 test('mixed breakfast sections and cheap meals', () => {
@@ -149,5 +150,7 @@ test('menu schedule, duplicates, specials, partial failures and closed listings'
   assert.ok(result.incomplete)
   assert.equal(result.servings.length, 3)
   assert.ok(result.servings.every((i) => !i.orderable))
-  assert.deepEqual(result.drinkPicks, [])
+  assert.deepEqual(result.drinkPicks, [
+    { serving: result.servings.find((item) => item.kind === 'Alcohol'), criteria: ['value', 'units'] },
+  ])
 })
