@@ -213,13 +213,14 @@ export function parse(menu, area, orderable = true) {
 }
 
 export function drinkPicks(items) {
+  const drinks = items.filter((item) => item.kind === 'Alcohol')
+  const orderable = drinks.filter((item) => item.orderable)
   const byListing = (a, b) => a.id.localeCompare(b.id) || a.source.localeCompare(b.source)
   const byUnits = (a, b) => b.amount - a.amount || a.price - b.price || byListing(a, b)
   const byValue = (a, b) => b.score - a.score || byUnits(a, b)
   let bestValue
   let mostUnits
-  for (const item of items) {
-    if (item.kind !== 'Alcohol' || !item.orderable) continue
+  for (const item of orderable.length ? orderable : drinks) {
     if (!bestValue || byValue(item, bestValue) < 0) bestValue = item
     if (!mostUnits || byUnits(item, mostUnits) < 0) mostUnits = item
   }

@@ -382,7 +382,11 @@ function drawDrinkPicks() {
     : board.incomplete
       ? '<p>Some menus didn’t load. These results may be incomplete.</p>'
       : ''
-  const picks = (board.drinkPicks ?? []).map(({ serving, criteria }) => {
+  const picks = board.drinkPicks ?? []
+  const offHours = picks[0]?.serving.orderable === false
+    ? '<p><strong>Off hours.</strong> These drinks are currently unavailable to order. Prices may change.</p>'
+    : ''
+  const cards = picks.map(({ serving, criteria }) => {
     const { name, cost, summary, total, ratio, metric } = format(serving)
     const labels = criteria.map((key) => pickLabels[key]).join(' · ')
     return `<article>
@@ -392,7 +396,7 @@ function drawDrinkPicks() {
       <p><strong>${total}</strong> · ${ratio} ${metric}</p>
     </article>`
   })
-  list.innerHTML = warning + (picks.join('') || '<p>No orderable drinks with a price and alcohol units found at this pub.</p>')
+  list.innerHTML = warning + offHours + (cards.join('') || '<p>No drinks with a price and alcohol units found at this pub.</p>')
 }
 
 sheet.onclick = (e) => {
